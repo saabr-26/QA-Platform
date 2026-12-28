@@ -1,13 +1,14 @@
 import express from "express";
-
-import "dotenv/config";
 import mongoose from "mongoose";
-
 import bcrypt from "bcryptjs";
+
+import jwt from "jsonwebtoken";
+import "dotenv/config";
+
 import { User } from "./models/user.js";
+import { requireAuth } from "./middleware/auth.js";
 
 const app = express();
-
 app.use(express.json());
 
 app.post("/register", async (req, res) => {
@@ -33,6 +34,54 @@ app.post("/register", async (req, res) => {
         res.status(500).json({ message: "Something went wrong" });
     }
 })
+
+
+app.post("/login", async (req, res) => {
+    const { email, password } = req.body ?? {};
+
+    if (typeof email !== "string" || typeof password !== "string") {
+        res.status(400).json({ message: "Email and Password required" });
+        return;
+    }
+
+    try {
+        const user = await User.findOne({ email })
+        const match = user && (await bcrypt.compare(password, user.password));
+
+        if (!user || !match) {
+            res.status(401).json({ message: "Invalid email or Password" });
+            return;
+        }
+
+        const token = jwt.sign(
+            { userId: user._id.toString() },
+            process.env.JWT_SECRET!,
+            { expiresIn: "15m" }
+        );
+
+        res.json({ token });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: "Something went Wrong" });
+    }
+});
+
+
+app.get("/me", requireAuth, async (req, res) => {
+    try {
+        const user = await User.findById(res.locals.userId).select("-password");
+
+        if (!user) {
+            res.status(404).json({ message: "User not found" });
+            return;
+        }
+
+        res.json(user);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: "Something went wrong" });
+    }
+});
 
 app.get("/health", (req, res) => {
     res.json({ status: "ok" });
