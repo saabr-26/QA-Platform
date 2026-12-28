@@ -1,9 +1,12 @@
 import express from "express";
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
-
 import jwt from "jsonwebtoken";
 import "dotenv/config";
+
+
+import { randomUUID } from "node:crypto";
+import { redis } from "./redis.js";
 
 import { User } from "./models/user.js";
 import { requireAuth } from "./middleware/auth.js";
@@ -60,32 +63,44 @@ app.post("/login", async (req, res) => {
             { expiresIn: "15m" }
         );
 
+        const jti = randomUUID();      // unique id for this token
         const refreshToken = jwt.sign(
-            { userId: user._id.toString() },
+            { userId: user._id.toString(), jti },
             process.env.JWT_REFRESH_SECRET!,
             { expiresIn: "7d" }
         );
+
+        await redis.set(`refresh:${jti}`, user._id.toString(), { EX: 7 * 24 * 60 * 60 });
         res.json({ token, refreshToken });
+
     } catch (error) {
         console.error(error);
         res.status(500).json({ message: "Something went Wrong" });
     }
 });
 
-app.post("/refresh", (req, res) => {
-    const { refreshToken } = req.body ?? {};
-
+function readRefreshToken(token: string) {
     try {
-        const payload = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET!) as { userId: string };
-        const token = jwt.sign(
-            { userId: payload.userId },
-            process.env.JWT_SECRET!,
-            { expiresIn: "15m" }
-        )
-        res.json({ token });
+        return jwt.verify(token, process.env.JWT_REFRESH_SECRET!) as { userId: string; jti: string };
     } catch {
-        res.status(401).json({ message: "Invalid or expired refresh token" });
+        return null;
     }
+}
+
+app.post("/refresh", async (req, res) => {
+    const payload = readRefreshToken(req.body?.refreshToken);
+    if (!payload || !(await redis.exists(`refresh:${payload.jti}`))) {
+        res.status(401).json({ message: "Invalid or expired Refresh Token" });
+        return;
+    }
+    const token = jwt.sign({ userId: payload.userId }, process.env.JWT_SECRET!, { expiresIn: "15m" });
+    res.json(token);
+});
+
+app.post("/logout", async (req, res) => {
+    const payload = readRefreshToken(req.body?.refreshToken);
+    if (payload) await redis.del(`refresh:${payload.jti}`);
+    res.json({ message: "Logged out!" });
 })
 
 app.get("/me", requireAuth, async (req, res) => {
@@ -118,6 +133,7 @@ async function start() {
         console.log("MongoDB connected");
 
         const port = process.env.PORT || 3000;
+        await redis.connect();
         app.listen(port, () => console.log(`Server running on port ${port}`));
     } catch (error) {
         console.error("Startup failed:", error);
