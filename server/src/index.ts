@@ -7,6 +7,7 @@ import "dotenv/config";
 
 import { User } from "./models/user.js";
 import { requireAuth } from "./middleware/auth.js";
+import { userInfo } from "node:os";
 
 const app = express();
 app.use(express.json());
@@ -59,13 +60,33 @@ app.post("/login", async (req, res) => {
             { expiresIn: "15m" }
         );
 
-        res.json({ token });
+        const refreshToken = jwt.sign(
+            { userId: user._id.toString() },
+            process.env.JWT_REFRESH_SECRET!,
+            { expiresIn: "7d" }
+        );
+        res.json({ token, refreshToken });
     } catch (error) {
         console.error(error);
         res.status(500).json({ message: "Something went Wrong" });
     }
 });
 
+app.post("/refresh", (req, res) => {
+    const { refreshToken } = req.body ?? {};
+
+    try {
+        const payload = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET!) as { userId: string };
+        const token = jwt.sign(
+            { userId: payload.userId },
+            process.env.JWT_SECRET!,
+            { expiresIn: "15m" }
+        )
+        res.json({ token });
+    } catch {
+        res.status(401).json({ message: "Invalid or expired refresh token" });
+    }
+})
 
 app.get("/me", requireAuth, async (req, res) => {
     try {
