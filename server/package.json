@@ -17,6 +17,7 @@
     "express-rate-limit": "^8.7.6",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.13.6",
+    "playwright": "^1.66.1",
     "redis": "^6.4.0"
   },
   "devDependencies": {
