@@ -4,14 +4,14 @@ import "dotenv/config";
 
 
 import { redis } from "./redis.js";
-
 import { userInfo } from "node:os";
-
 import { authRouter } from "./routes/auth.js";
+import { testRouter } from "./routes/test.js";
 
 const app = express();
 app.use(express.json());
 app.use(authRouter);
+app.use(testRouter);
 
 app.get("/health", (req, res) => {
     res.json({ status: "ok" });

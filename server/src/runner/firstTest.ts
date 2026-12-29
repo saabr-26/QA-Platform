@@ -7,8 +7,8 @@ async function runtest() {
         const page = await broswer.newPage();
         await page.goto("https://cpsgtm.com/");
         const title = await page.title();
-        const expected = "Cheena Public School | Ghatampur, Kanpur Nagar";
-        console.log(title === expected ? "PASSED" : `FAILED : expected ${expected} got ${title}`);
+        const heading = await page.locator("h1").textContent();
+        console.log(title === heading ? "PASSED" : `FAILED : expected ${heading} got ${title}`);
         await page.screenshot({ path: "screenshots/cpsgtm.png" });
     }
     finally {
