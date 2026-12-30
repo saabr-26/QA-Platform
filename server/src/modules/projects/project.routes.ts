@@ -40,7 +40,7 @@ projectRouter.post("/projects/:projectId/cases", requireAuth, async (req, res) =
 });
 
 projectRouter.get("/projects/:projectId/cases", requireAuth, async (req, res) => {
-    const { projectId } = req.params;
+    const projectId = String(req.params.projectId);
     res.json(mongoose.isValidObjectId(projectId)
         ? await TestCase.find({ projectId, userId: res.locals.userId })
         : []);

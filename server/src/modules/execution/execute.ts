@@ -9,11 +9,11 @@ export async function executeAndSave(userId: string, steps: Step[], testCaseId?:
     const outcome = await runSteps(steps);
     const run = await TestRun.create({
         userId,
-        testCaseId,
+        ...(testCaseId ? { testCaseId } : {}),
         passed: outcome.passed,
         steps: steps.map((s) => (s.action === "fill" ? { ...s, value: "***" } : s)),
         results: outcome.results.map((r, i) =>
-            steps[i].action === "fill" && r.error ? { ...r, error: "Fill step failed" } : r),
+            steps[i]?.action === "fill" && r.error ? { ...r, error: "Fill step failed" } : r),
     });
     return { runId: run._id, ...outcome };
 }

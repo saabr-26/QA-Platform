@@ -1,11 +1,11 @@
 // My real test engine 
 
-import { chromium, type Page } from "playwright";
+import { chromium, type Page, type Locator } from "playwright";
 import { lookup } from "node:dns/promises";
 import { BlockList } from "node:net";
 import { error } from "node:console";
 
-export type Step = { action: string; selector?: string; value?: string };
+export type Step = { action: string; by?: string; selector?: string; name?: string; value?: string };
 
 // Block private and internal addresses
 const blocked = new BlockList();
@@ -31,25 +31,38 @@ async function isPublic(url: string) {
     }
 }
 
-async function runStep(page: Page, { action, selector = "", value = "" }: Step) {
+function find(page: Page, { by = "css", selector = "", name }: Step): Locator {
+    if (!selector) throw new Error("Selector is required");
+    switch (by) {
+        case "css": return page.locator(selector);
+        case "xpath": return page.locator(`xpath=${selector}`);
+        case "role": return page.getByRole(selector as any, name ? { name } : {});
+        case "label": return page.getByLabel(selector);
+        case "placeholder": return page.getByPlaceholder(selector);
+        case "testId": return page.getByTestId(selector);
+        case "text": return page.getByText(selector);
+        default: throw new Error(`Unknown locator: ${by}`);
+    }
+}
+
+async function runStep(page: Page, step: Step) {
+    const { action, value = "" } = step;
     if (["expectTitle", "expectText", "expectUrl"].includes(action) && !value) {
         throw new Error(`${action} needs a value`);
     }
+    const visible = () => find(page, step).filter({ visible: true }).first();
 
     switch (action) {
-        // Actions
         case "goto": await page.goto(value); break;
-        case "click": await page.click(selector); break;
-        case "doubleClick": await page.dblclick(selector); break;
-        case "fill": await page.fill(selector, value); break;
-        case "press": await page.press(selector, value); break;
-        case "hover": await page.hover(selector); break;
-        case "check": await page.check(selector); break;
-        case "uncheck": await page.uncheck(selector); break;
-        case "select": await page.selectOption(selector, value); break;
         case "reload": await page.reload(); break;
-
-        // Assertions
+        case "click": await find(page, step).click(); break;
+        case "doubleClick": await find(page, step).dblclick(); break;
+        case "fill": await find(page, step).fill(value); break;
+        case "press": await find(page, step).press(value); break;
+        case "hover": await find(page, step).hover(); break;
+        case "check": await find(page, step).check(); break;
+        case "uncheck": await find(page, step).uncheck(); break;
+        case "select": await find(page, step).selectOption(value); break;
         case "expectTitle": {
             const title = await page.title();
             if (!title.includes(value)) throw new Error(`Title was "${title}"`);
@@ -61,15 +74,9 @@ async function runStep(page: Page, { action, selector = "", value = "" }: Step) 
         case "expectUrl":
             await page.waitForURL((url) => url.href.includes(value));
             break;
-        case "expectVisible":
-            await page.locator(selector).filter({ visible: true }).first().waitFor();
-            break;
-        case "expectHidden":
-            await page.locator(selector).filter({ visible: true }).first().waitFor({ state: "hidden" });
-            break;
-
-        default:
-            throw new Error(`Unknown action: ${action}`);
+        case "expectVisible": await visible().waitFor(); break;
+        case "expectHidden": await visible().waitFor({ state: "hidden" }); break;
+        default: throw new Error(`Unknown action: ${action}`);
     }
 }
 

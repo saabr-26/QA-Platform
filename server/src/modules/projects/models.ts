@@ -12,5 +12,5 @@ export const TestCase = mongoose.model("TestCase", new mongoose.Schema({
     userId: { type: ObjectId, required: true },
     projectId: { type: ObjectId, ref: "Project", required: true },
     name: { type: String, required: true },
-    steps: [{ action: String, selector: String, value: String }],
+    steps: [{ action: String, by: String, selector: String, name: String, value: String }],
 }, { timestamps: true }));
