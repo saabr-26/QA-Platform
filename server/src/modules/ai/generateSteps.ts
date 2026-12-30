@@ -1,5 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
-import type { Step } from "../runner/runSteps.js";
+import type { Step } from "../execution/runSteps.js";
+
 
 const actions = ["goto", "click", "doubleClick", "fill", "press", "hover", "check", "uncheck",
     "select", "reload", "expectTitle", "expectText", "expectUrl", "expectVisible", "expectHidden"];

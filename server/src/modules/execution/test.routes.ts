@@ -1,11 +1,9 @@
 import mongoose from "mongoose";
 import { Router } from "express";
-import { requireAuth } from "../middleware/auth.js";
-import { runSteps } from "../runner/runSteps.js";
-import { TestRun } from "../models/TestRun.js";
-
-import { getPageElements } from "../runner/runSteps.js";
+import { requireAuth } from "../auth/auth.middleware.js";
+import { runSteps, getPageElements } from "./runSteps.js";
 import { generateSteps } from "../ai/generateSteps.js";
+import { TestRun } from "../reports/TestRun.js";
 
 export const testRouter = Router();
 

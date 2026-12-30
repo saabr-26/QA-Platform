@@ -3,9 +3,9 @@ import { rateLimit } from "express-rate-limit";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { randomUUID } from "node:crypto";
-import { User } from "../models/user.js";
-import { requireAuth } from "../middleware/auth.js";
-import { redis } from "../redis.js"
+import { User } from "./User.js";
+import { requireAuth } from "./auth.middleware.js";
+import { redis } from "../../shared/redis.js";
 
 export const authRouter = Router();
 

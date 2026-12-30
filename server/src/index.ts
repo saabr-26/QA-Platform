@@ -3,10 +3,9 @@ import mongoose from "mongoose";
 import "dotenv/config";
 
 
-import { redis } from "./redis.js";
-import { userInfo } from "node:os";
-import { authRouter } from "./routes/auth.js";
-import { testRouter } from "./routes/test.js";
+import { authRouter } from "./modules/auth/auth.routes.js";
+import { testRouter } from "./modules/execution/test.routes.js";
+import { redis } from "./shared/redis.js";
 
 const app = express();
 app.use(express.json());
