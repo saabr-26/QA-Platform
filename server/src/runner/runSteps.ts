@@ -32,23 +32,45 @@ async function isPublic(url: string) {
 }
 
 async function runStep(page: Page, { action, selector = "", value = "" }: Step) {
-    if (action === "goto") await page.goto(value);
-    else if (action === "click") await page.click(selector);
-    else if (action === "fill") await page.fill(selector, value);
-    else if (action === "expectTitle") {
-        const title = await page.title();
-        if (!title.includes(value)) throw new Error(`Title was "${title}"`);
+    if (["expectTitle", "expectText", "expectUrl"].includes(action) && !value) {
+        throw new Error(`${action} needs a value`);
     }
-    else if (action === "expectText") {
-        try {
-            await page.getByText(value).filter({ visible: true }).first().waitFor();
-        } catch {
-            const text = await page.locator("body").innerText();
-            throw new Error(`"${value}" not found. Page shows: ${text.slice(0, 200)}`);
-        }
-    }
-    else throw new Error(`Unknown action: ${action}`);
 
+    switch (action) {
+        // Actions
+        case "goto": await page.goto(value); break;
+        case "click": await page.click(selector); break;
+        case "doubleClick": await page.dblclick(selector); break;
+        case "fill": await page.fill(selector, value); break;
+        case "press": await page.press(selector, value); break;
+        case "hover": await page.hover(selector); break;
+        case "check": await page.check(selector); break;
+        case "uncheck": await page.uncheck(selector); break;
+        case "select": await page.selectOption(selector, value); break;
+        case "reload": await page.reload(); break;
+
+        // Assertions
+        case "expectTitle": {
+            const title = await page.title();
+            if (!title.includes(value)) throw new Error(`Title was "${title}"`);
+            break;
+        }
+        case "expectText":
+            await page.getByText(value).filter({ visible: true }).first().waitFor();
+            break;
+        case "expectUrl":
+            await page.waitForURL((url) => url.href.includes(value));
+            break;
+        case "expectVisible":
+            await page.locator(selector).filter({ visible: true }).first().waitFor();
+            break;
+        case "expectHidden":
+            await page.locator(selector).filter({ visible: true }).first().waitFor({ state: "hidden" });
+            break;
+
+        default:
+            throw new Error(`Unknown action: ${action}`);
+    }
 }
 
 export async function runSteps(steps: Step[]) {
