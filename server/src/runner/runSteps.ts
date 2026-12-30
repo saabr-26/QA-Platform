@@ -101,3 +101,21 @@ export async function runSteps(steps: Step[]) {
     const passed = results.every((r) => r.status === "passed");
     return { passed, results };
 }
+
+
+export async function getPageElements(url: string) {
+    if (!(await isPublic(url))) throw new Error("URL not allowed");
+    const browser = await chromium.launch();
+    try {
+        const page = await browser.newPage();
+        await page.route("**/*", async (route) =>
+            (await isPublic(route.request().url())) ? route.continue() : route.abort()
+        );
+        await page.goto(url, { waitUntil: "domcontentloaded", timeout: 20000 });
+        const items = await page.locator("h1, h2, input, button, a, select, textarea")
+            .evaluateAll((els) => els.slice(0, 50).map((el) => el.outerHTML.slice(0, 200)));
+        return items.join("\n");
+    } finally {
+        await browser.close();
+    }
+}

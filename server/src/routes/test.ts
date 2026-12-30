@@ -2,7 +2,10 @@ import mongoose from "mongoose";
 import { Router } from "express";
 import { requireAuth } from "../middleware/auth.js";
 import { runSteps } from "../runner/runSteps.js";
-import { TestRun } from "../models/testRun.js";
+import { TestRun } from "../models/TestRun.js";
+
+import { getPageElements } from "../runner/runSteps.js";
+import { generateSteps } from "../ai/generateSteps.js";
 
 export const testRouter = Router();
 
@@ -54,4 +57,23 @@ testRouter.get("/runs/:id", requireAuth, async (req, res) => {
         return;
     }
     res.json(run);
+});
+
+testRouter.post("/generate", requireAuth, async (req, res) => {
+    const { url, description } = req.body ?? {};
+    if (typeof url !== "string" || typeof description !== "string" || description.length > 500) {
+        res.status(400).json({ message: "Send a url and a short description" });
+        return;
+    }
+    try {
+        console.log("1. Reading page...");
+        const elements = await getPageElements(url);
+        console.log("2. Page read. Asking Gemini...");
+        const steps = await generateSteps(url, description, elements);
+        console.log("3. Done");
+        res.json({ steps });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: "Could not generate steps" });
+    }
 });
