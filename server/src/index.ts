@@ -6,11 +6,13 @@ import "dotenv/config";
 import { authRouter } from "./modules/auth/auth.routes.js";
 import { testRouter } from "./modules/execution/test.routes.js";
 import { redis } from "./shared/redis.js";
+import { projectRouter } from "./modules/projects/project.routes.js";
 
 const app = express();
 app.use(express.json());
 app.use(authRouter);
 app.use(testRouter);
+app.use(projectRouter);
 
 app.get("/health", (req, res) => {
     res.json({ status: "ok" });
