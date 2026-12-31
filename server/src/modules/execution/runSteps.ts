@@ -4,6 +4,7 @@ import { chromium, type Page, type Locator } from "playwright";
 import { lookup } from "node:dns/promises";
 import { BlockList } from "node:net";
 import { error } from "node:console";
+import { randomUUID } from "node:crypto";
 
 export type Step = { action: string; by?: string; selector?: string; name?: string; value?: string };
 
@@ -23,6 +24,7 @@ async function isPublic(url: string) {
     try {
         const { protocol, hostname } = new URL(url);
         if (protocol !== "http:" && protocol !== "https:") return false;
+        if ((process.env.ALLOWED_HOSTS ?? "").split(",").includes(hostname)) return true;
         const found = await lookup(hostname.replace(/[\[\]]/g, ""), { all: true });
         return found.every((a) => !blocked.check(a.address, a.family === 6 ? "ipv6" : "ipv4"));
     }
@@ -83,12 +85,16 @@ async function runStep(page: Page, step: Step) {
 export async function runSteps(steps: Step[]) {
     const browser = await chromium.launch();
     const results: { action: string, status: string, error?: string }[] = [];
+    let screenshot: string | undefined;
 
     try {
         const page = await browser.newPage();
         page.setDefaultTimeout(10000);
         await page.route("**/*", async (route) => {
-            await (isPublic(route.request().url())) ? route.continue() : route.abort()
+            const url = route.request().url();
+            if (await isPublic(url)) return route.continue();
+            console.log("Blocked:", new URL(url).host);
+            return route.abort();
         });
 
         for (const step of steps) {
@@ -101,12 +107,20 @@ export async function runSteps(steps: Step[]) {
                 break;
             }
         }
+        try {
+            const file = `${randomUUID()}.png`;
+            await page.waitForLoadState("load", { timeout: 10000 }).catch(() => { });
+            await page.screenshot({ path: `screenshots/${file}`, fullPage: true });
+            screenshot = file;
+        } catch (error) {
+            console.error("Screenshot failed:", error);
+        }
     }
     finally {
         await browser.close();
     }
     const passed = results.every((r) => r.status === "passed");
-    return { passed, results };
+    return { passed, results, ...(screenshot ? { screenshot } : {}) };
 }
 
 
