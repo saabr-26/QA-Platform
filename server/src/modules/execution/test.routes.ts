@@ -19,19 +19,21 @@ testRouter.post("/run-test", requireAuth, async (req, res) => {
     }
 
     try {
-        const outcome = await runSteps(steps);
-        // Not storing typed values such as passwords
-        const safeSteps = steps.map((s) => (s.action === "fill" ? { ...s, value: "***" } : s));
-        const safeResults = outcome.results.map((r, i) =>
-            steps[i].action === "fill" && r.error ? { ...r, error: "Fill step failed" } : r
-        );
-        const run = await TestRun.create({
-            userId: res.locals.userId,
-            passed: outcome.passed,
-            steps: safeSteps,
-            results: safeResults,
-        });
-        // res.json({ runId: run._id, ...outcome });
+        // const outcome = await runSteps(steps);
+        // // Not storing typed values such as passwords
+        // const safeSteps = steps.map((s) => (s.action === "fill" ? { ...s, value: "***" } : s));
+        // const safeResults = outcome.results.map((r, i) =>
+        //     steps[i].action === "fill" && r.error ? { ...r, error: "Fill step failed" } : r
+        // );
+        // const run = await TestRun.create({
+        //     userId: res.locals.userId,
+        //     passed: outcome.passed,
+        //     steps: safeSteps,
+        //     results: safeResults,
+        // });
+        // // res.json({ runId: run._id, ...outcome });
+        // res.json(await executeAndSave(res.locals.userId, steps));
+
         res.json(await executeAndSave(res.locals.userId, steps));
     }
     catch (error) {
