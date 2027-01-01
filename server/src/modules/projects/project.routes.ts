@@ -4,6 +4,9 @@ import { requireAuth } from "../auth/auth.middleware.js";
 import { executeAndSave, validSteps } from "../execution/execute.js";
 import type { Step } from "../execution/runSteps.js";
 import { Project, TestCase } from "./models.js";
+import { randomUUID } from "node:crypto";
+import { publish, setStatus } from "../../shared/queue.js";
+import { redis } from "../../shared/redis.js";
 
 export const projectRouter = Router();
 
@@ -54,4 +57,22 @@ projectRouter.post("/cases/:caseId/run", requireAuth, async (req, res) => {
         return;
     }
     res.json(await executeAndSave(res.locals.userId, testCase.steps as Step[], caseId));
+});
+
+projectRouter.post("/cases/:caseId/queue", requireAuth, async (req, res) => {
+    const testCaseId = String(req.params.caseId);
+    if (!(await findOwn(TestCase, testCaseId, res.locals.userId))) {
+        res.status(404).json({ message: "Test case not found" });
+        return;
+    }
+    const job = { jobId: randomUUID(), userId: res.locals.userId, testCaseId, attempt: 1 };
+    await setStatus(job, { status: "queued" });
+    await publish(job);
+    res.status(202).json({ jobId: job.jobId });
+});
+
+projectRouter.get("/jobs/:jobId", requireAuth, async (req, res) => {
+    const data = await redis.get(`job:${res.locals.userId}:${req.params.jobId}`);
+    if (!data) res.status(404).json({ message: "Job not found" });
+    else res.json(JSON.parse(String(data)));
 });

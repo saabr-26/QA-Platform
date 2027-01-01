@@ -8,6 +8,7 @@ import { testRouter } from "./modules/execution/test.routes.js";
 import { redis } from "./shared/redis.js";
 import { projectRouter } from "./modules/projects/project.routes.js";
 import { reportRouter } from "./modules/reports/report.routes.js";
+import { connectQueue } from "./shared/queue.js";
 
 const app = express();
 app.use(express.json());
@@ -29,8 +30,11 @@ async function start() {
         await mongoose.connect(process.env.MONGO_URI!);
         console.log("MongoDB connected");
 
-        const port = process.env.PORT || 3000;
         await redis.connect();
+        await connectQueue();
+        console.log("RabbitMQ connected");
+
+        const port = process.env.PORT || 3000;
         app.listen(port, () => console.log(`Server running on port ${port}`));
     } catch (error) {
         console.error("Startup failed:", error);
