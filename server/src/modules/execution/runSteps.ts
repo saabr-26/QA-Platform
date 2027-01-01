@@ -5,6 +5,7 @@ import { lookup } from "node:dns/promises";
 import { BlockList } from "node:net";
 import { error } from "node:console";
 import { randomUUID } from "node:crypto";
+import path from "node:path";
 
 export type Step = { action: string; by?: string; selector?: string; name?: string; value?: string };
 
@@ -65,6 +66,23 @@ async function runStep(page: Page, step: Step) {
         case "check": await find(page, step).check(); break;
         case "uncheck": await find(page, step).uncheck(); break;
         case "select": await find(page, step).selectOption(value); break;
+        case "drag": await find(page, step).dragTo(page.locator(value)); break;
+        case "upload":
+            // only files from test-files can be uploaded
+            await find(page, step).setInputFiles(path.join("test-files", path.basename(value)));
+            break;
+        case "download": {
+            const [file] = await Promise.all([
+                page.waitForEvent("download"),
+                find(page, step).click(),
+            ]);
+            const problem = await file.failure();
+            if (problem) throw new Error(`Download failed: ${problem}`);
+            if (!file.suggestedFilename().includes(value)) {
+                throw new Error(`Downloaded "${file.suggestedFilename()}"`);
+            }
+            break;
+        }
         case "expectTitle": {
             const title = await page.title();
             if (!title.includes(value)) throw new Error(`Title was "${title}"`);
@@ -110,6 +128,9 @@ export async function runSteps(steps: Step[]) {
         try {
             const file = `${randomUUID()}.png`;
             await page.waitForLoadState("load", { timeout: 10000 }).catch(() => { });
+            const text = await page.locator("body").innerText().catch(() => "");
+            console.log("Screenshot of:", page.url(), "| text:", text.slice(0, 100));
+            await page.waitForTimeout(1000); // give the page a moment to draw
             await page.screenshot({ path: `screenshots/${file}`, fullPage: true });
             screenshot = file;
         } catch (error) {
