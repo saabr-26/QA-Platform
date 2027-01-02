@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "./api";
+import Generate from "./Generate";
 
 type Case = { _id: string; name: string };
 type Result = { action: string; status: string; error?: string };
@@ -11,9 +12,11 @@ export default function Cases({ projectId, onBack }: { projectId: string; onBack
     const [image, setImage] = useState("");
     const [busy, setBusy] = useState(false);
 
-    useEffect(() => {
+    function loadCases() {
         api(`/projects/${projectId}/cases`).then(setCases).catch((e) => setStatus(e.message));
-    }, [projectId]);
+    }
+
+    useEffect(loadCases, [projectId]);
 
     async function run(caseId: string) {
         setBusy(true);
@@ -49,6 +52,7 @@ export default function Cases({ projectId, onBack }: { projectId: string; onBack
         <div>
             <button onClick={onBack}>Back</button>
             <h1>Test cases</h1>
+            <Generate projectId={projectId} onSaved={loadCases} />
             {cases.map((c) => (
                 <button key={c._id} disabled={busy} onClick={() => run(c._id)}>Run: {c.name}</button>
             ))}
