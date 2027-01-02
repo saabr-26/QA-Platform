@@ -6,6 +6,7 @@ export default defineConfig({
   server: {
     proxy: {
       "/api": { target: "http://localhost:3000", rewrite: (p) => p.replace(/^\/api/, "") },
+      "/socket.io": { target: "http://localhost:3000", ws: true },
     },
   },
 });

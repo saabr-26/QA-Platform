@@ -17,7 +17,11 @@ await channel.consume(QUEUE, async (msg) => {
         await setStatus(job, { status: "running" });
         const testCase: any = await TestCase.findOne({ _id: job.testCaseId, userId: job.userId }).lean();
         if (!testCase) throw new Error("Test case not found");
-        const { runId, passed } = await executeAndSave(job.userId, testCase.steps, job.testCaseId);
+        const { runId, passed } = await executeAndSave(job.userId, testCase.steps, job.testCaseId,
+            (action, status) => {
+                redis.publish("progress", JSON.stringify({ userId: job.userId, jobId: job.jobId, action, status }))
+                    .catch(console.error);
+            });
         await setStatus(job, { status: "done", passed, runId });
         channel.ack(msg);
     } catch (error) {

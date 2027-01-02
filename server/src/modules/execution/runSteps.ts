@@ -100,7 +100,7 @@ async function runStep(page: Page, step: Step) {
     }
 }
 
-export async function runSteps(steps: Step[]) {
+export async function runSteps(steps: Step[], onStep?: (action: string, status: string) => void) {
     const browser = await chromium.launch();
     const results: { action: string, status: string, error?: string }[] = [];
     let screenshot: string | undefined;
@@ -119,9 +119,11 @@ export async function runSteps(steps: Step[]) {
             try {
                 await runStep(page, step);
                 results.push({ action: step.action, status: "passed" });
+                onStep?.(step.action, "passed");
             }
             catch (error: any) {
                 results.push({ action: step.action, status: "fialed", error: error.message });
+                onStep?.(step.action, "failed");
                 break;
             }
         }

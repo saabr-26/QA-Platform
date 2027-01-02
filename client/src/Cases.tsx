@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "./api";
 import Generate from "./Generate";
+import { io } from "socket.io-client";
 
 type Case = { _id: string; name: string };
 type Result = { action: string; status: string; error?: string };
@@ -22,9 +23,16 @@ export default function Cases({ projectId, onBack }: { projectId: string; onBack
         setBusy(true);
         setResults([]);
         setImage("");
+        const socket = io({ auth: { token: localStorage.getItem("token") } });
+        const events: (Result & { jobId: string })[] = [];
+        let current = "";
+        socket.on("progress", (event) => {
+            events.push(event);
+            setResults(events.filter((e) => e.jobId === current));
+        });
         try {
             const { jobId } = await api(`/cases/${caseId}/queue`, { method: "POST" });
-
+            current = jobId;
             let job = { status: "queued", passed: false, runId: "" };
             for (let i = 0; i < 60 && job.status !== "done" && job.status !== "error"; i++) {
                 setStatus(job.status);
@@ -44,6 +52,7 @@ export default function Cases({ projectId, onBack }: { projectId: string; onBack
         } catch (e: any) {
             setStatus(e.message);
         } finally {
+            socket.disconnect();
             setBusy(false);
         }
     }
