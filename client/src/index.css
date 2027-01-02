@@ -1,25 +1,360 @@
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Figtree:wght@400;600&display=swap");
+
+:root {
+    --bg: #eef0fb;
+    --card: #fff;
+    --ink: #17143a;
+    --muted: #625f85;
+    --accent: #5b3df5;
+    --pink: #ff4f9a;
+    --pass: #0b8a5f;
+    --fail: #d12f4b;
+    --wait: #9a6200;
+}
+
+* {
+    box-sizing: border-box;
+}
+
 body {
-  font-family: system-ui, sans-serif;
-  max-width: 480px;
-  margin: 60px auto;
-  padding: 0 16px;
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.5 Figtree, system-ui, sans-serif;
+}
+
+h1,
+h2 {
+    font-family: "Bricolage Grotesque", system-ui, sans-serif;
+    line-height: 1.1;
+    margin: 0 0 12px;
+}
+
+p,
+span,
+small {
+    color: var(--muted);
 }
 
 input,
-button {
-  display: block;
-  width: 100%;
-  box-sizing: border-box;
-  margin: 10px 0;
-  padding: 10px;
-  border: 1px solid #ccc;
-  border-radius: 6px;
-  font-size: 16px;
+textarea {
+    display: block;
+    width: 100%;
+    margin: 10px 0;
+    padding: 12px 14px;
+    font: inherit;
+    border: 1px solid #d5d3ea;
+    border-radius: 10px;
+}
+
+textarea {
+    font: 13px/1.6 ui-monospace, Consolas, monospace;
+    resize: vertical;
 }
 
 button {
-  background: #2563eb;
-  color: white;
-  border: none;
-  cursor: pointer;
+    font: 600 15px Figtree, system-ui, sans-serif;
+    padding: 11px 20px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #fff;
+    cursor: pointer;
+}
+
+button:hover {
+    filter: brightness(1.1);
+}
+
+button:disabled {
+    opacity: .45;
+    cursor: wait;
+}
+
+:focus-visible {
+    outline: 3px solid var(--pink);
+    outline-offset: 2px;
+}
+
+.ghost {
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid #c9c6e6;
+}
+
+.card {
+    background: var(--card);
+    border-radius: 20px;
+    padding: 24px;
+    margin-bottom: 20px;
+    box-shadow: 0 18px 40px -28px #2b1d8a66;
+}
+
+.error {
+    color: var(--fail);
+}
+
+.auth {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    align-items: center;
+}
+
+.hero {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 8vw;
+    background: radial-gradient(circle at 15% 90%, #ff4f9a99, transparent 45%), radial-gradient(circle at 90% 10%, #5b3df5, transparent 55%), var(--ink);
+}
+
+.hero h1 {
+    color: #fff;
+    font-size: clamp(2.6rem, 5.5vw, 5rem);
+    font-weight: 800;
+}
+
+.hero p {
+    color: #dedbff;
+    font-size: 1.15rem;
+}
+
+.auth form {
+    width: min(380px, 90%);
+    margin: 32px auto;
+}
+
+.auth form button {
+    width: 100%;
+}
+
+.page {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 32px 20px;
+}
+
+.page header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 24px;
+}
+
+.page header h1 {
+    font-size: 2.4rem;
+    margin: 0;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 18px;
+}
+
+.project {
+    text-align: left;
+    background: var(--ink);
+    border-radius: 20px;
+    padding: 28px;
+    overflow-wrap: anywhere;
+}
+
+.project strong {
+    display: block;
+    font: 800 1.5rem "Bricolage Grotesque", sans-serif;
+}
+
+.project span {
+    color: #bdb8ee;
+    font-weight: 400;
+}
+
+.columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    align-items: start;
+}
+
+.columns>* {
+    min-width: 0;
+}
+
+.row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-top: 1px solid #e8e6f6;
+}
+
+.row span {
+    color: var(--ink);
+    font-weight: 600;
+}
+
+.badge {
+    display: inline-block;
+    padding: 5px 14px;
+    border-radius: 999px;
+    color: #fff;
+    font-weight: 600;
+    text-transform: capitalize;
+}
+
+.badge.passed {
+    background: var(--pass);
+}
+
+.badge.failed {
+    background: var(--fail);
+}
+
+.badge.running {
+    background: var(--wait);
+}
+
+.timeline {
+    list-style: none;
+    padding: 0;
+}
+
+.timeline li {
+    position: relative;
+    padding: 0 0 18px 32px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.timeline li::before {
+    content: "✓";
+    position: absolute;
+    left: 0;
+    top: 2px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--pass);
+    color: #fff;
+    font-size: 12px;
+    display: grid;
+    place-items: center;
+}
+
+.timeline li.failed::before {
+    content: "✕";
+    background: var(--fail);
+}
+
+.timeline li:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    left: 9px;
+    top: 24px;
+    bottom: 2px;
+    width: 2px;
+    background: #d5d3ea;
+}
+
+.timeline small {
+    display: block;
+    color: var(--fail);
+    font-weight: 400;
+}
+
+img {
+    max-width: 100%;
+    border: 1px solid #d5d3ea;
+    border-radius: 12px;
+}
+
+@media (max-width:800px) {
+
+    .auth,
+    .columns {
+        grid-template-columns: 1fr;
+    }
+
+    .hero {
+        padding: 48px 24px;
+    }
+}
+
+#root {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.page {
+    width: 100%;
+    flex: 1;
+}
+
+.auth {
+    min-height: 0;
+    flex: 1;
+}
+
+.topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 12px 24px;
+    background: var(--ink);
+}
+
+.topbar a {
+    color: #fff;
+    text-decoration: none;
+}
+
+.topbar div {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+}
+
+.topbar .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font: 800 1.4rem "Bricolage Grotesque", sans-serif;
+}
+
+.footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 4px 24px;
+    padding: 10px 16px;
+    background: var(--ink);
+    color: #fff;
+    font-size: 13px;
+}
+
+.footer p {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 16px;
+    margin: 0;
+}
+
+.footer a {
+    color: #dedbff;
+    text-decoration: none;
+}
+
+.footer small {
+    color: #bdb8ee;
 }

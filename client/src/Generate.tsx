@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { api } from "./api";
 
-export default function Generate({ projectId, onSaved }: { projectId: string; onSaved: () => void }) {
-    const [url, setUrl] = useState("");
+export default function Generate({ projectId, siteUrl, onSaved }: { projectId: string; siteUrl: string; onSaved: () => void }) {
+    const [url, setUrl] = useState(siteUrl);
     const [description, setDescription] = useState("");
     const [name, setName] = useState("");
     const [steps, setSteps] = useState('[{ "action": "goto", "value": "https://" }]');
@@ -42,19 +42,19 @@ export default function Generate({ projectId, onSaved }: { projectId: string; on
     }
 
     return (
-        <div>
+        <section className="card">
             <h2>New test with AI</h2>
             <input placeholder="Page URL" value={url} onChange={(e) => setUrl(e.target.value)} />
             <input placeholder="What should be tested?" maxLength={500} value={description} onChange={(e) => setDescription(e.target.value)} />
             <button disabled={busy} onClick={generate}>Generate</button>
             {steps && (
                 <>
-                    <textarea rows={14} style={{ width: "100%" }} value={steps} onChange={(e) => setSteps(e.target.value)} />
+                    <textarea rows={12} aria-label="Test steps" value={steps} onChange={(e) => setSteps(e.target.value)} />
                     <input placeholder="Test name" value={name} onChange={(e) => setName(e.target.value)} />
                     <button disabled={busy} onClick={save}>Save test case</button>
                 </>
             )}
             <p>{message}</p>
-        </div>
+        </section>
     );
 }

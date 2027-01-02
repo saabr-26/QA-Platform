@@ -133,7 +133,7 @@ export async function runSteps(steps: Step[], onStep?: (action: string, status: 
             const text = await page.locator("body").innerText().catch(() => "");
             console.log("Screenshot of:", page.url(), "| text:", text.slice(0, 100));
             await page.waitForTimeout(1000); // give the page a moment to draw
-            await page.screenshot({ path: `screenshots/${file}`, fullPage: true });
+            await page.screenshot({ path: `screenshots/${file}`, fullPage: true, timeout: 300000 });
             screenshot = file;
         } catch (error) {
             console.error("Screenshot failed:", error);

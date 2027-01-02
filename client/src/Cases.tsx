@@ -6,7 +6,7 @@ import { io } from "socket.io-client";
 type Case = { _id: string; name: string };
 type Result = { action: string; status: string; error?: string };
 
-export default function Cases({ projectId, onBack }: { projectId: string; onBack: () => void }) {
+export default function Cases({ projectId, siteUrl, onBack }: { projectId: string; siteUrl: string; onBack: () => void }) {
     const [cases, setCases] = useState<Case[]>([]);
     const [status, setStatus] = useState("");
     const [results, setResults] = useState<Result[]>([]);
@@ -57,21 +57,42 @@ export default function Cases({ projectId, onBack }: { projectId: string; onBack
         }
     }
 
+    const tone = status === "Passed" ? "passed" : status === "queued" || status === "running" ? "running" : "failed";
+
     return (
-        <div>
-            <button onClick={onBack}>Back</button>
-            <h1>Test cases</h1>
-            <Generate projectId={projectId} onSaved={loadCases} />
-            {cases.map((c) => (
-                <button key={c._id} disabled={busy} onClick={() => run(c._id)}>Run: {c.name}</button>
-            ))}
-            <h2>{status}</h2>
-            <ul>
-                {results.map((r, i) => (
-                    <li key={i}>{r.action}: {r.status} {r.error}</li>
-                ))}
-            </ul>
-            {image && <img src={image} alt="Final page" style={{ width: "100%" }} />}
-        </div>
+        <main className="page">
+            <header>
+                <h1>Test cases</h1>
+                <button className="ghost" onClick={onBack}>Back to projects</button>
+            </header>
+            <div className="columns">
+                <div>
+                    <section className="card">
+                        <h2>Saved tests</h2>
+                        {cases.length === 0 && <p>No tests yet. Create one below.</p>}
+                        {cases.map((c) => (
+                            <div key={c._id} className="row">
+                                <span>{c.name}</span>
+                                <button disabled={busy} onClick={() => run(c._id)}>Run test</button>
+                            </div>
+                        ))}
+                    </section>
+                    <Generate projectId={projectId} siteUrl={siteUrl} onSaved={loadCases} />
+                </div>
+                <section className="card" aria-live="polite">
+                    <h2>Latest run</h2>
+                    {status ? <span className={`badge ${tone}`}>{status}</span> : <p>Run a test to see each step here.</p>}
+                    <ol className="timeline">
+                        {results.map((r, i) => (
+                            <li key={i} className={r.status === "passed" ? "passed" : "failed"}>
+                                {r.action}
+                                {r.error && <small>{r.error}</small>}
+                            </li>
+                        ))}
+                    </ol>
+                    {image && <img src={image} alt="Final page" />}
+                </section>
+            </div>
+        </main>
     );
 }
